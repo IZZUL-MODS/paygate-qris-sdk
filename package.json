@@ -1,0 +1,47 @@
+{
+  "name": "paygate-qris-sdk",
+  "version": "1.0.0",
+  "description": "Official Node.js SDK for PayGate (paygate.cv): Dynamic EMVCo QRIS (Tag-54 + CRC16-CCITT), REST API v1 Client, and HMAC-SHA256 Webhook verification.",
+  "type": "module",
+  "main": "./src/index.mjs",
+  "types": "./src/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.d.ts",
+      "import": "./src/index.mjs"
+    }
+  },
+  "files": [
+    "src/index.mjs",
+    "src/index.d.ts",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "scripts": {
+    "test": "node --test tests/sdk.test.mjs"
+  },
+  "license": "MIT",
+  "homepage": "https://paygate.cv/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/IZZUL-MODS/paygate-qris-sdk.git"
+  },
+  "bugs": {
+    "url": "https://github.com/IZZUL-MODS/paygate-qris-sdk/issues"
+  },
+  "author": "Muhammad Izzul Muttaqin (https://kiospage.com/)",
+  "keywords": [
+    "paygate",
+    "qris",
+    "qris-dinamis",
+    "emvco",
+    "payment-gateway",
+    "indonesia",
+    "kiospage",
+    "webhook",
+    "hmac-sha256"
+  ]
+}
