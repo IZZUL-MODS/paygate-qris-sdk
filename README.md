@@ -1,88 +1,150 @@
-# PayGate QRIS SDK & API Examples
+# PayGate QRIS SDK (`paygate-qris-sdk`)
 
-Official REST API v1, Dynamic EMVCo QRIS & HMAC-SHA256 Webhook examples for **[PayGate](https://paygate.cv/)** — Indonesia Multi-Merchant QRIS Payment Gateway.
+Official zero-dependency **Node.js** and **PHP** SDK for **[PayGate](https://paygate.cv/)**: Dynamic EMVCo QRIS conversion (Tag-54 + CRC16-CCITT), REST API v1 Multi-Merchant client, and constant-time HMAC-SHA256 webhook verification.
+
+Built by the **[KiosPage](https://kiospage.com/)** team for Indonesian merchants, SaaS platforms, and RT/RW Net billing operators.
 
 ## Official Links
 
-- **Website**: [https://paygate.cv/](https://paygate.cv/)
+- **PayGate Website**: [https://paygate.cv/](https://paygate.cv/)
 - **API Documentation**: [https://paygate.cv/docs](https://paygate.cv/docs)
+- **QRIS Dinamis EMVCo**: [https://paygate.cv/qris-dinamis](https://paygate.cv/qris-dinamis)
+- **Jalur Mutasi 24/7**: [https://paygate.cv/jalur-mutasi](https://paygate.cv/jalur-mutasi)
 - **Multi-Merchant QRIS**: [https://paygate.cv/multi-merchant](https://paygate.cv/multi-merchant)
-- **About PayGate**: [https://paygate.cv/tentang](https://paygate.cv/tentang)
+- **KiosPage Ecosystem**: [https://kiospage.com/](https://kiospage.com/)
+- **Billing WiFi Demo**: [https://kiospage.com/demo-billing](https://kiospage.com/demo-billing)
 
-## Quickstart: Create Dynamic QRIS Transaction
+## Installation
 
-Endpoint: `POST https://paygate.cv/api/v1/transactions`
-
-### cURL
+### Node.js (>= 18)
 
 ```bash
-curl -X POST https://paygate.cv/api/v1/transactions \
-  -H "Authorization: Bearer YOUR_API_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "order_id": "INV-2026-001",
-    "amount": 50000,
-    "customer_name": "Budi Santoso"
-  }'
+npm install paygate-qris-sdk
 ```
 
-### Node.js (Fetch)
+### PHP / Composer (>= 8.1)
+
+```bash
+composer require izzul-mods/paygate-qris-sdk
+```
+
+## Quickstart: Node.js
+
+### 1. Create a Dynamic QRIS Invoice
 
 ```javascript
-const response = await fetch('https://paygate.cv/api/v1/transactions', {
-  method: 'POST',
-  headers: {
-    'Authorization': 'Bearer YOUR_API_KEY',
-    'Content-Type': 'application/json',
-  },
-  body: JSON.stringify({
-    order_id: 'INV-2026-001',
-    amount: 50000,
-    customer_name: 'Budi Santoso',
-  }),
+import { PayGateClient } from 'paygate-qris-sdk';
+
+const client = new PayGateClient({
+  apiKey: process.env.PAYGATE_API_KEY, // kpg_live_... or kpg_test_...
 });
 
-const data = await response.json();
-console.log(data);
+const invoice = await client.createTransaction(
+  {
+    reference_id: 'INV-2026-001',
+    amount: 50000,
+    channel_code: 'QRIS_DYNAMIC',
+    customer_name: 'Budi Santoso',
+    customer_email: 'budi@contoh.id',
+    items: [{ name: 'Paket Langganan', qty: 1, price: 50000 }],
+  },
+  { idempotencyKey: 'inv-2026-001' }
+);
+
+console.log(invoice.data.trx_id, invoice.data.qris_string, invoice.data.checkout_url);
 ```
 
-### PHP (cURL)
+### 2. Offline Static to Dynamic EMVCo QRIS Conversion
+
+```javascript
+import { parseQrisTlv, generateDynamicQris, buildSampleStaticQris } from 'paygate-qris-sdk';
+
+const staticQris = buildSampleStaticQris('TOKO CONTOH', 'LAMONGAN');
+const dynamicQris = generateDynamicQris(staticQris, 25000);
+const parsed = parseQrisTlv(dynamicQris);
+
+console.log({
+  pointOfInitiation: parsed.pointOfInitiation, // '12'
+  amount: parsed.tags['54'], // '25000'
+  acquirer: parsed.acquirer, // 'GoPay Merchant'
+});
+```
+
+### 3. Verify Webhook HMAC-SHA256 Signature
+
+```javascript
+import { verifyWebhookSignature } from 'paygate-qris-sdk';
+
+const rawBody = req.body; // raw Buffer or UTF-8 string
+const signature = req.header('X-PayGate-Signature') || req.header('X-KPG-Signature') || '';
+
+if (!verifyWebhookSignature(rawBody, signature, process.env.PAYGATE_WEBHOOK_SECRET)) {
+  return res.status(401).send('Invalid signature');
+}
+
+const event = JSON.parse(rawBody.toString());
+if (event.event === 'payment.paid') {
+  console.log('Paid:', event.data.trx_id, event.data.reference_id);
+}
+res.json({ ok: true });
+```
+
+## Quickstart: PHP 8.1+
 
 ```php
 <?php
-$ch = curl_init('https://paygate.cv/api/v1/transactions');
-curl_setopt_array($ch, [
-    CURLOPT_RETURNTRANSFER => true,
-    CURLOPT_POST => true,
-    CURLOPT_HTTPHEADER => [
-        'Authorization: Bearer YOUR_API_KEY',
-        'Content-Type: application/json',
-    ],
-    CURLOPT_POSTFIELDS => json_encode([
-        'order_id' => 'INV-2026-001',
-        'amount' => 50000,
-        'customer_name' => 'Budi Santoso',
-    ]),
-]);
-$response = curl_exec($ch);
-curl_close($ch);
+require __DIR__ . '/vendor/autoload.php';
 
-$data = json_decode($response, true);
-print_r($data);
-```
+use PayGate\QrisSdk\PayGateClient;
+use PayGate\QrisSdk\Qris;
+use PayGate\QrisSdk\Webhook;
 
-## Webhook Verification (HMAC-SHA256)
+// 1. Create a Dynamic QRIS Invoice
+$client = new PayGateClient(getenv('PAYGATE_API_KEY') ?: 'kpg_test_...');
+$invoice = $client->createTransaction([
+    'reference_id' => 'INV-2026-001',
+    'amount' => 50000,
+    'channel_code' => 'QRIS_DYNAMIC',
+    'customer_name' => 'Budi Santoso',
+], 'inv-2026-001');
 
-Verify incoming PayGate webhook notifications using your webhook secret and the `HMAC-SHA256` signature header as described in the [PayGate Documentation](https://paygate.cv/docs).
+// 2. Offline EMVCo Tag-54 dynamic QRIS conversion
+$staticQris = Qris::buildSampleStatic('TOKO CONTOH', 'LAMONGAN');
+$dynamicQris = Qris::generateDynamic($staticQris, 25000);
 
-```javascript
-import crypto from 'node:crypto';
-
-export function verifyWebhookSignature(rawBody, signature, webhookSecret) {
-  const expected = crypto
-    .createHmac('sha256', webhookSecret)
-    .update(rawBody)
-    .digest('hex');
-  return crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(signature));
+// 3. Verify incoming webhook signature
+$rawBody = file_get_contents('php://input') ?: '';
+$sig = Webhook::signatureFromHeaders($_SERVER);
+if (!Webhook::verify($rawBody, $sig, getenv('PAYGATE_WEBHOOK_SECRET') ?: '')) {
+    http_response_code(401);
+    exit('Invalid signature');
 }
 ```
+
+## Supported API Methods
+
+| Method (Node.js / PHP) | Endpoint |
+| --- | --- |
+| `connectAccount` | `POST /api/v1/auth/connect` |
+| `getMerchant` | `GET /api/v1/merchant` |
+| `getChannels` | `GET /api/v1/channels` |
+| `calculateFee` | `POST /api/v1/fees/calculate` |
+| `getBalance` | `GET /api/v1/balance` |
+| `listTransactions` | `GET /api/v1/transactions` |
+| `createTransaction` | `POST /api/v1/transactions` |
+| `getTransaction` | `GET /api/v1/transactions/{id}` |
+| `cancelTransaction` | `POST /api/v1/transactions/{id}/cancel` |
+| `refundTransaction` | `POST /api/v1/transactions/{id}/refund` |
+| `listPayouts` | `GET /api/v1/payouts` |
+| `requestPayout` | `POST /api/v1/payouts` |
+
+## Testing
+
+```bash
+node --test tests/sdk.test.mjs
+php tests/run.php
+```
+
+## License
+
+MIT License. Copyright (c) 2026 Muhammad Izzul Muttaqin - KiosPage & PayGate.
