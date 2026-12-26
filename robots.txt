@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://izzul-mods.github.io/paygate-qris-sdk/sitemap.xml
