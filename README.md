@@ -148,3 +148,8 @@ php tests/run.php
 ## License
 
 MIT License. Copyright (c) 2026 Muhammad Izzul Muttaqin - KiosPage & PayGate.
+
+## Documentation Pages
+
+- [Panduan Teknis QRIS Dinamis EMVCo Tag-54 & CRC16-CCITT](https://izzul-mods.github.io/paygate-qris-sdk/qris-dinamis-emvco.html)
+- [Verifikasi Webhook HMAC-SHA256 & 6 Jalur Mutasi 24/7](https://izzul-mods.github.io/paygate-qris-sdk/webhook-hmac-sha256.html)
