@@ -1,0 +1,38 @@
+{
+  "name": "izzul-mods/paygate-qris-sdk",
+  "type": "library",
+  "license": "MIT",
+  "homepage": "https://paygate.cv/",
+  "description": "Official PHP & Node.js SDK for PayGate (paygate.cv): Dynamic EMVCo QRIS (Tag-54 + CRC16-CCITT), REST API v1 Client, and HMAC-SHA256 Webhook verification.",
+  "keywords": [
+    "paygate",
+    "qris",
+    "emvco",
+    "payment-gateway",
+    "indonesia",
+    "kiospage",
+    "webhook",
+    "hmac"
+  ],
+  "authors": [
+    {
+      "name": "Muhammad Izzul Muttaqin",
+      "homepage": "https://kiospage.com/"
+    }
+  ],
+  "support": {
+    "docs": "https://paygate.cv/docs",
+    "source": "https://github.com/IZZUL-MODS/paygate-qris-sdk",
+    "issues": "https://github.com/IZZUL-MODS/paygate-qris-sdk/issues"
+  },
+  "require": {
+    "php": ">=8.1",
+    "ext-curl": "*",
+    "ext-json": "*"
+  },
+  "autoload": {
+    "psr-4": {
+      "PayGate\\QrisSdk\\": "src/php/"
+    }
+  }
+}
