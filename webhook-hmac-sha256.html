@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PayGate (paygate.cv) - Verifikasi Webhook HMAC-SHA256 &amp; 6 Jalur Mutasi 24/7</title>
+  <meta name="description" content="Panduan mengamankan callback pembayaran PayGate (paygate.cv) memakai header X-PayGate-Signature HMAC-SHA256 constant-time (Node.js &amp; PHP), Idempotency-Key, dan 6 jalur mutasi 24/7.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://izzul-mods.github.io/paygate-qris-sdk/webhook-hmac-sha256.html">
+  <style>
+    :root{color-scheme:light;--bg:#f8fafc;--card:#ffffff;--fg:#0f172a;--muted:#475569;--line:#e2e8f0;--accent:#103761}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.7 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+    .wrap{max-width:780px;margin:0 auto;padding:32px 20px 56px}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:28px;margin-top:20px}
+    h1{font-size:1.75rem;line-height:1.25;margin:.25rem 0 1rem}h2{font-size:1.2rem;margin:1.75rem 0 .6rem}
+    p,li{color:var(--muted)}a{color:var(--accent);text-decoration:none;font-weight:600}a:hover{text-decoration:underline}
+    nav{display:flex;flex-wrap:wrap;gap:14px;font-size:.92rem;border-bottom:1px solid var(--line);padding-bottom:14px}
+    pre{background:#0f172a;color:#e2e8f0;padding:16px;border-radius:10px;overflow-x:auto;font-size:.88rem;line-height:1.5}
+    code{background:#f1f5f9;padding:2px 6px;border-radius:6px;font-size:.92em;color:#0f172a}pre code{background:transparent;color:inherit;padding:0}
+    footer{margin-top:28px;font-size:.9rem;color:var(--muted)}
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://paygate.cv/#organization",
+        "name": "PayGate",
+        "url": "https://paygate.cv/",
+        "parentOrganization": {"@type": "Organization", "name": "KiosPage", "url": "https://kiospage.com/"},
+        "sameAs": [
+          "https://paygate.cv/",
+          "https://kiospage.com/",
+          "https://www.npmjs.com/package/paygate-qris-sdk",
+          "https://github.com/IZZUL-MODS/paygate-qris-sdk",
+          "https://izzul-mods.github.io/paygate-qris-sdk/",
+          "https://www.instagram.com/paygatez/",
+          "https://www.tiktok.com/@paygatez"
+        ]
+      },
+      {
+        "@type": "TechArticle",
+        "headline": "PayGate (paygate.cv) - Verifikasi Webhook HMAC-SHA256 & 6 Jalur Mutasi 24/7",
+        "description": "Cara memvalidasi signature webhook pembayaran HMAC-SHA256 secara aman di PHP dan Node.js menggunakan paygate-qris-sdk.",
+        "url": "https://izzul-mods.github.io/paygate-qris-sdk/webhook-hmac-sha256.html",
+        "inLanguage": "id-ID",
+        "datePublished": "2026-12-26",
+        "dateModified": "2026-12-26",
+        "author": {"@type": "Person", "name": "Muhammad Izzul Muttaqin"},
+        "publisher": {"@id": "https://paygate.cv/#organization"}
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <div class="wrap">
+    <nav>
+      <a href="https://izzul-mods.github.io/paygate-qris-sdk/">Beranda SDK</a>
+      <a href="qris-dinamis-emvco.html">QRIS Dinamis EMVCo</a>
+      <a href="webhook-hmac-sha256.html">Webhook HMAC-SHA256</a>
+      <a href="https://paygate.cv/">PayGate Utama</a>
+    </nav>
+    <article class="card">
+      <p style="margin:0;font-size:.88rem;color:#103761;font-weight:700">Keamanan Webhook &amp; Rekonsiliasi</p>
+      <h1>PayGate (paygate.cv) - Verifikasi Webhook HMAC-SHA256 &amp; 6 Jalur Mutasi 24/7</h1>
+      <p>Setiap transaksi yang terdeteksi lunas di <a href="https://paygate.cv/">PayGate (paygate.cv)</a> dikirim ke endpoint aplikasi Anda melalui HTTP POST JSON bertanda tangan <code>HMAC-SHA256</code> pada header <code>X-PayGate-Signature</code> (bernilai <code>sha256=&lt;hex&gt;</code>, kompatibel dengan alias <code>X-KPG-Signature</code>). Validasi wajib memakai perbandingan constant-time agar tahan terhadap pemalsuan maupun timing attack.</p>
+
+      <h2>1. Verifikasi di Node.js &amp; PHP</h2>
+      <pre><code>// Node.js (paygate-qris-sdk)
+import { verifyWebhookSignature } from 'paygate-qris-sdk';
+
+const ok = verifyWebhookSignature(rawBody, req.header('X-PayGate-Signature') || '', process.env.PAYGATE_WEBHOOK_SECRET);
+if (!ok) return res.status(401).send('Invalid signature');
+
+// PHP 8.1+ (src/php/Webhook.php)
+use PayGate\QrisSdk\Webhook;
+
+$sig = Webhook::signatureFromHeaders($_SERVER);
+if (!Webhook::verify($rawBody, $sig, getenv('PAYGATE_WEBHOOK_SECRET') ?: '')) {
+    http_response_code(401);
+    exit('Invalid signature');
+}</code></pre>
+
+      <h2>2. Praktik Idempotensi &amp; 6 Jalur Verifikasi Mutasi</h2>
+      <ul>
+        <li><strong>Idempotency-Key:</strong> Kirim header <code>Idempotency-Key</code> saat memanggil <code>POST /api/v1/transactions</code> agar pengulangan request akibat jaringan lambat tidak membuat dua tagihan.</li>
+        <li><strong>Anti-duplikasi webhook:</strong> Karena worker mendukung auto-retry hingga 5 kali bila server merchant sempat tidak merespons, simpan status lunas berdasarkan <code>trx_id</code> secara idempoten.</li>
+        <li><strong>6 jalur mutasi:</strong> Pelajari opsi sinkronisasi GoPay Merchant, OrderKuota, Moota API v2, Email IMAP TLS 993, Bridge HP Android, dan Custom REST pada <a href="https://paygate.cv/jalur-mutasi">Jalur Mutasi PayGate</a>.</li>
+        <li><strong>Isolasi tenant:</strong> Untuk aplikasi SaaS seperti <a href="https://kiospage.com/">KiosPage (kiospage.com)</a>, pemisahan API key dan secret per tenant dijelaskan pada <a href="https://paygate.cv/multi-merchant">Multi-Merchant PayGate</a>.</li>
+      </ul>
+
+      <p>Kembali ke <a href="qris-dinamis-emvco.html">Panduan QRIS Dinamis EMVCo</a>, buka <a href="https://paygate.cv/docs">Dokumentasi API PayGate</a>, atau unduh paket resmi di <a href="https://www.npmjs.com/package/paygate-qris-sdk">npm (paygate-qris-sdk)</a>.</p>
+    </article>
+    <footer>
+      <p>PayGate (paygate.cv) · Bagian dari <a href="https://kiospage.com/">KiosPage</a> · <a href="https://github.com/IZZUL-MODS/paygate-qris-sdk">GitHub SDK</a> · <a href="https://www.tiktok.com/@paygatez">TikTok @paygatez</a></p>
+    </footer>
+  </div>
+</body>
+</html>
