@@ -153,3 +153,14 @@ MIT License. Copyright (c) 2026 Muhammad Izzul Muttaqin - KiosPage & PayGate.
 
 - [Panduan Teknis QRIS Dinamis EMVCo Tag-54 & CRC16-CCITT](https://izzul-mods.github.io/paygate-qris-sdk/qris-dinamis-emvco.html)
 - [Verifikasi Webhook HMAC-SHA256 & 6 Jalur Mutasi 24/7](https://izzul-mods.github.io/paygate-qris-sdk/webhook-hmac-sha256.html)
+
+
+
+
+## Ecosystem Cross-Links
+
+- PayGate Docs (Cloudflare Pages): [https://paygate-3qg.pages.dev/](https://paygate-3qg.pages.dev/)
+- KiosPage Official Website: [https://kiospage.com/](https://kiospage.com/)
+- KiosPage Hub (Cloudflare Pages): [https://kiospage.pages.dev/](https://kiospage.pages.dev/)
+- KiosPage GitHub Organization: [https://github.com/kiospage](https://github.com/kiospage)
+- GitHub Topic #kiospage: [https://github.com/topics/kiospage](https://github.com/topics/kiospage)
